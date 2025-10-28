@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="es" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Escape: Laboratorio Astrobiólogo</title>
+    <!-- Carga de Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Fuente Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&family=Orbitron:wght@400;700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* Estilos personalizados */
+        body {
+            font-family: 'Inter', sans-serif;
+            /* Fondo de laboratorio oscuro */
+            background-color: #111827; /* bg-gray-900 */
+            color: #e5e7eb; /* text-gray-200 */
+        }
+        
+        /* Fuente digital para el "temporizador" y títulos */
+        .font-digital {
+            font-family: 'Orbitron', sans-serif;
+        }
+
+        /* Contenedor principal del juego */
+        #game-container {
+            max-width: 800px;
+            margin: 2rem auto;
+            background-color: #1f2937; /* bg-gray-800 */
+            border: 2px solid #374151; /* border-gray-700 */
+            border-radius: 0.75rem; /* rounded-lg */
+            box-shadow: 0 0 30px rgba(56, 189, 248, 0.3); /* shadow-lg shadow-cyan-500/30 */
+            overflow: hidden;
+        }
+
+        /* Pantallas de los retos */
+        .game-screen {
+            display: none; /* Ocultas por defecto */
+            padding: 2rem;
+            animation: fadeIn 0.5s ease-in-out;
+        }
+
+        /* Animación de aparición */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Estilo de los botones */
+        .btn {
+            display: inline-block;
+            background-color: #0e7490; /* bg-cyan-700 */
+            color: white;
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.5rem; /* rounded-md */
+            font-weight: 600; /* font-semibold */
+            text-align: center;
+            cursor: pointer;
+            transition: background-color 0.3s, transform 0.2s;
+            border: none;
+        }
+        .btn:hover {
+            background-color: #164e63; /* bg-cyan-900 */
+            transform: scale(1.03);
+        }
+        .btn:disabled {
+            background-color: #4b5563; /* bg-gray-600 */
+            cursor: not-allowed;
+            opacity: 0.7;
+        }
+
+        /* Estilo de los inputs */
+        .input-field {
+            background-color: #374151; /* bg-gray-700 */
+            border: 1px solid #4b5563; /* border-gray-600 */
+            color: #e5e7eb; /* text-gray-200 */
+            border-radius: 0.375rem; /* rounded-md */
+            padding: 0.5rem 0.75rem;
+            width: 100%;
+            margin-top: 0.5rem;
+            transition: border-color 0.3s, box-shadow 0.3s;
+        }
+        .input-field:focus {
+            outline: none;
+            border-color: #06b6d4; /* focus:border-cyan-500 */
+            box-shadow: 0 0 0 2px #0e7490; /* focus:ring-cyan-700 */
+        }
+        
+        /* Estilo para inputs de código incorrecto */
+        .input-field.error {
+            border-color: #f87171; /* border-red-400 */
+            animation: shake 0.5s;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        /* Encabezado del laboratorio */
+        #header {
+            background-color: #374151; /* bg-gray-700 */
+            padding: 1rem 2rem;
+            border-bottom: 2px solid #4b5563; /* border-gray-600 */
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        #header h1 {
+            font-family: 'Orbitron', sans-serif;
+            color: #06b6d4; /* text-cyan-500 */
+            font-size: 1.5rem; /* text-2xl */
+            text-shadow: 0 0 10px #06b6d4;
+        }
+
+        /* "LED" de estado */
+        #status-light {
+            width: 1.5rem;
+            height: 1.5rem;
+            background-color: #f87171; /* bg-red-400 */
+            border-radius: 50%;
+            border: 2px solid #fca5a5; /* border-red-300 */
+            box-shadow: 0 0 15px #f87171;
+            animation: pulse-red 2s infinite;
+        }
+
+        #status-light.unlocked {
+            background-color: #4ade80; /* bg-green-400 */
+            border-color: #86efac; /* border-green-300 */
+            box-shadow: 0 0 15px #4ade80;
+            animation: none;
+        }
+
+        @keyframes pulse-red {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        /* Mensajes de feedback */
+        #feedback-message {
+            display: none;
+            position: fixed;
+            top: 20%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background-color: #111827; /* bg-gray-900 */
+            border: 2px solid #06b6d4; /* border-cyan-500 */
+            color: white;
+            padding: 1.5rem 2rem;
+            border-radius: 0.5rem; /* rounded-lg */
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+            z-index: 100;
+            text-align: center;
+            width: 90%;
+            max-width: 400px;
+        }
+        #feedback-message.success {
+            border-color: #4ade80; /* border-green-400 */
+        }
+        #feedback-message.error {
+            border-color: #f87171; /* border-red-400 */
+        }
+        #feedback-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            z-index: 99;
+        }
+    </style>
+</head>
+<body class="h-full">
+
+    <!-- Contenedor principal del juego -->
+    <div id="game-container">
+        <!-- Encabezado -->
+        <div id="header">
+            <h1 class="font-digital">LAB. ASTROBIÓLOGO</h1>
+            <div class="text-right">
+                <div id="status-text" class="font-digital text-red-400">SISTEMA: BLOQUEADO</div>
+                <div id="status-light" title="Estado de la puerta"></div>
+            </div>
+        </div>
+
+        <!-- Pantalla de Introducción -->
+        <div id="screen-intro" class="game-screen" style="display: block;">
+            <h2 class="text-2xl font-bold text-cyan-300 mb-4">ALERTA DE SEGURIDAD</h2>
+            
+            <!-- Vídeo de Introducción -->
+            <video src="Video_Listo_en_Español.mp4" autoplay muted loop playsinline class="w-full rounded-lg mb-4 border-2 border-gray-700 shadow-lg">
+                Tu navegador no soporta el tag de vídeo.
+            </video>
+            
+            <p class="mb-4">Un apagón inesperado ha activado el protocolo de cuarentena. Estáis encerrados en el laboratorio de astrobiología.</p>
+            <p class="mb-6">Para anular el bloqueo, el sistema de emergencia requiere que demostréis vuestros conocimientos. Completad los 5 retos científicos para desbloquear la salida.</p>
+            <p class="mb-6 font-semibold">¡El soporte vital auxiliar solo durará 90 minutos!</p>
+            <p class="mb-2 text-sm text-gray-400">Introduce el nombre de tu equipo para iniciar el protocolo:</p>
+            <input type="text" id="team-name-input" class="input-field" placeholder="Ej: Equipo Galileo">
+            <button id="start-game-btn" class="btn w-full mt-4">INICIAR PROTOCOLO DE ESCAPE</button>
+        </div>
+
+        <!-- Pantalla de Bienvenida (Equipo) -->
+        <div id="screen-welcome" class="game-screen text-center">
+            <h2 id="welcome-team-name" class="text-3xl font-bold text-cyan-300 mb-4"></h2>
+            <p class="text-xl mb-6">Protocolo de emergencia activado.<br>Iniciando Sesión 1 de retos.</p>
+            <p class="mb-8">Preparaos para el primer desafío.</p>
+            <button onclick="showScreen('screen-reto-1')" class="btn">ACCEDER AL RETO 1</button>
+        </div>
+
+        <!-- Reto 1: El Origen del Cosmos -->
+        <div id="screen-reto-1" class="game-screen">
+            <h2 class="text-2xl font-bold text-cyan-300 mb-4">Reto 1: El Origen del Cosmos</h2>
+            <p class="mb-4">Ordenad cronológicamente los siguientes eventos clave del universo. Escribid 1 para el más antiguo, 2 para el siguiente, y 3 para el más reciente.</p>
+            
+            <div class="space-y-4 mb-6">
+                <div>
+                    <label for="reto1-orden-sistema" class="block text-lg">Formación del Sistema Solar y la Tierra.</label>
+                    <input type="number" id="reto1-orden-sistema" class="input-field w-20 text-center" min="1" max="3">
+                </div>
+                <div>
+                    <label for="reto1-orden-bigbang" class="block text-lg">El Big Bang.</label>
+                    <input type="number" id="reto1-orden-bigbang" class="input-field w-20 text-center" min="1" max="3">
+                </div>
+                <div>
+                    <label for="reto1-orden-estrellas" class="block text-lg">Formación de las primeras estrellas y galaxias.</label>
+                    <input type="number" id="reto1-orden-estrellas" class="input-field w-20 text-center" min="1" max="3">
+                </div>
+            </div>
+            
+            <p class="mb-4">Una vez ordenados, responded a la pregunta de seguridad para obtener el primer código.</p>
+            <label for="reto1-codigo" class="block text-lg">¿Cuál es la edad aproximada del universo en <strong>millones</strong> de años?</label>
+            <input type="text" id="reto1-codigo" class="input-field" placeholder="Introduce el número">
+            
+            <button onclick="checkReto1()" class="btn w-full mt-4">COMPROBAR CÓDIGO</button>
+        </div>
+
+        <!-- Reto 2: Construyendo Planetas -->
+        <div id="screen-reto-2" class="game-screen">
+            <h2 class="text-2xl font-bold text-cyan-300 mb-4">Reto 2: Construyendo Planetas</h2>
+            <p class="mb-6">Clasificad correctamente estos cuerpos celestes del Sistema Solar. Seleccionad la categoría correcta para cada uno.</p>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                <!-- Planetas Interiores -->
+                <div>
+                    <label for="reto2-marte" class="block">Marte:</label>
+                    <select id="reto2-marte" class="input-field">
+                        <option value="">Seleccionar...</option>
+                        <option value="interior">Interior (Rocoso)</option>
+                        <option value="exterior">Exterior (Gaseoso)</option>
+                        <option value="enano">Planeta Enano</option>
+                    </select>
+                </div>
+                <!-- Planetas Exteriores -->
+                <div>
+                    <label for="reto2-jupiter" class="block">Júpiter:</label>
+                    <select id="reto2-jupiter" class="input-field">
+                        <option value="">Seleccionar...</option>
+                        <option value="interior">Interior (Rocoso)</option>
+                        <option value="exterior">Exterior (Gaseoso)</option>
+                        <option value="enano">Planeta Enano</option>
+                    </select>
+                </div>
+                <!-- Planetas Enanos -->
+                <div>
+                    <label for="reto2-pluton" class="block">Plutón:</label>
+                    <select id="reto2-pluton" class="input-field">
+                        <option value="">Seleccionar...</option>
+                        <option value="interior">Interior (Rocoso)</option>
+                        <option value="exterior">Exterior (Gaseoso)</option>
+                        <option value="enano">Planeta Enano</option>
+                    </select>
+                </div>
+                <!-- Planetas Interiores -->
+                <div>
+                    <label for="reto2-tierra" class="block">Tierra:</label>
+                    <select id="reto2-tierra" class="input-field">
+                        <option value="">Seleccionar...</option>
+                        <option value="interior">Interior (Rocoso)</option>
+                        <option value="exterior">Exterior (Gaseoso)</option>
+                        <option value="enano">Planeta Enano</option>
+                    </select>
+                </div>
+            </div>
+            
+            <label for="reto2-codigo" class="block text-lg">De los planetas listados, ¿cuál es el único conocido que alberga vida compleja actualmente? (Escribe su nombre)</label>
+            <input type="text" id="reto2-codigo" class="input-field" placeholder="Nombre del planeta">
+            
+            <button onclick="checkReto2()" class="btn w-full mt-4">COMPROBAR CÓDIGO</button>
+        </div>
+
+        <!-- Reto 3: El Experimento Perdido -->
+        <div id="screen-reto-3" class="game-screen">
+            <h2 class="text-2xl font-bold text-cyan-300 mb-4">Reto 3: El Experimento Perdido</h2>
+            <p class="mb-4">El esquema del famoso experimento de Miller y Urey se ha borrado. Identifica los componentes clave para reconstruirlo.</p>
+            
+            <!-- Representación simplificada del experimento -->
+            <div class="bg-gray-700 p-4 rounded-lg mb-6 text-center">
+                <p class="text-lg">Diagrama del Experimento de Miller-Urey</p>
+                <div class="my-4">
+                    <span class="text-cyan-300">Gases (Metano, Amoniaco, H...)</span> ➔ <span class="text-yellow-300">[ <strong>1</strong> ]</span>
+                </div>
+                <div class="my-4">
+                    <span class="text-yellow-300">[ <strong>1</strong> ]</span> ➔ <span class="text-blue-300">Condensador (Lluvia)</span> ➔ <span class="text-green-300">[ <strong>2</strong> ]</span>
+                </div>
+                <div class="my-4">
+                    <span class="text-green-300">[ <strong>2</strong> ]</span> ➔ <span class="text-gray-300">Agua (Océano Primitivo)</span> ➔ <span class="text-cyan-300">Gases... (Ciclo)</span>
+                </div>
+            </div>
+
+            <div class="space-y-4 mb-6">
+                <div>
+                    <label for="reto3-input1" class="block">¿Qué representa el número <strong>1</strong> (la fuente de energía)?</label>
+                    <input type="text" id="reto3-input1" class="input-field" placeholder="Ej: Luz solar, Rayos...">
+                </div>
+                <div>
+                    <label for="reto3-input2" class="block">¿Qué se recogió en el número <strong>2</strong> (el resultado)?</label>
+                    <input type="text" id="reto3-input2" class="input-field" placeholder="Ej: Células, Aminoácidos...">
+                </div>
+            </div>
+            
+            <label for="reto3-codigo" class="block text-lg">El experimento simulaba la "___ primitiva" de Oparin. ¿Cuál es la palabra que falta?</label>
+            <input type="text" id="reto3-codigo" class="input-field" placeholder="Introduce la palabra clave">
+            
+            <button onclick="checkReto3()" class="btn w-full mt-4">COMPROBAR CÓDIGO</button>
+        </div>
+
+        <!-- Fin Sesión 1 / Inicio Sesión 2 -->
+        <div id="screen-pausa" class="game-screen text-center">
+            <h2 class="text-3xl font-bold text-cyan-300 mb-4">SESIÓN 1 COMPLETADA</h2>
+            <p class="text-xl mb-6" id="pausa-team-name"></p>
+            <p class="mb-8">Habéis demostrado un gran conocimiento sobre el origen del universo y de la vida. Los sistemas primarios están estables.</p>
+            <p class="mb-8">Preparaos para la fase final del protocolo de escape.</p>
+            <button onclick="showScreen('screen-reto-4')" class="btn">INICIAR SESIÓN 2</button>
+        </div>
+
+        <!-- Reto 4: Habitabilidad Planetaria -->
+        <div id="screen-reto-4" class="game-screen">
+            <h2 class="text-2xl font-bold text-cyan-300 mb-4">Reto 4: Habitabilidad Planetaria</h2>
+            <p class="mb-6">Analizad las fichas de datos de estos cuerpos celestes. Los criterios clave para la vida (tal como la conocemos) son: <strong>Agua líquida</strong>, <strong>Fuente de Energía</strong> y <strong>Nutrientes (Materia Orgánica)</strong>.</p>
+            
+            <p class="mb-4">¿Cuántos de estos 4 cuerpos cumplen con los <strong>TRES</strong> criterios fundamentales?</p>
+
+            <!-- Fichas de datos simplificadas -->
+            <div class="space-y-4 mb-6">
+                <!-- Marte -->
+                <div class="bg-gray-700 p-4 rounded-lg">
+                    <h3 class="text-xl font-bold text-red-300">MARTE</h3>
+                    <ul class="list-disc list-inside text-sm">
+                        <li><strong>Agua:</strong> Sí (Hielo en casquetes y subsuelo).</li>
+                        <li><strong>Energía:</strong> Sí (Luz solar, aunque débil).</li>
+                        <li><strong>Nutrientes:</strong> Sí (Percloratos y otros minerales. Se han detectado moléculas orgánicas simples).</li>
+                    </ul>
+                </div>
+                <!-- Europa (Luna de Júpiter) -->
+                <div class="bg-gray-700 p-4 rounded-lg">
+                    <h3 class="text-xl font-bold text-blue-300">EUROPA</h3>
+                    <ul class="list-disc list-inside text-sm">
+                        <li><strong>Agua:</strong> Sí (Océano líquido global bajo corteza de hielo).</li>
+                        <li><strong>Energía:</strong> Sí (Fuerzas de marea de Júpiter calientan el interior).</li>
+                        <li><strong>Nutrientes:</strong> Probable (Interacción agua-roca en el fondo oceánico).</li>
+                    </ul>
+                </div>
+                <!-- Titán (Luna de Saturno) -->
+                <div class="bg-gray-700 p-4 rounded-lg">
+                    <h3 class="text-xl font-bold text-yellow-300">TITÁN</h3>
+                    <ul class="list-disc list-inside text-sm">
+                        <li><strong>Agua:</strong> No (Lagos de metano/etano líquido. Océano de agua líquida muy profundo, pero aislado).</li>
+                        <li><strong>Energía:</strong> Sí (Química, luz solar débil).</li>
+                        <li><strong>Nutrientes:</strong> Sí (Abundante química orgánica compleja en superficie y atmósfera).</li>
+                    </ul>
+                </div>
+                <!-- Venus -->
+                <div class="bg-gray-700 p-4 rounded-lg">
+                    <h3 class="text-xl font-bold text-orange-300">VENUS</h3>
+                    <ul class="list-disc list-inside text-sm">
+                        <li><strong>Agua:</strong> No (Temperatura superficial de 450°C).</li>
+                        <li><strong>Energía:</strong> Sí (Luz solar intensa).</li>
+                        <li><strong>Nutrientes:</strong> No (Condiciones superficiales extremas).</li>
+                    </ul>
+                </div>
+            </div>
+            
+            <label for="reto4-codigo" class="block text-lg">Introduce el número (0-4) de cuerpos que cumplen los TRES criterios:</label>
+            <input type="number" id="reto4-codigo" class="input-field" min="0" max="4" placeholder="Número">
+            
+            <button onclick="checkReto4()" class="btn w-full mt-4">COMPROBAR CÓDIGO</button>
+        </div>
+
+        <!-- Reto 5: Mensaje Galáctico -->
+        <div id="screen-reto-5" class="game-screen">
+            <h2 class="text-2xl font-bold text-cyan-300 mb-4">Reto 5: Mensaje Galáctico</h2>
+            <p class="mb-6">Se ha interceptado una transmisión. Completad los datos que faltan en el informe para descifrar la última clave.</p>
+            
+            <div class="space-y-4 mb-6 bg-gray-700 p-4 rounded-lg">
+                <p>INFORME DE SITUACIÓN GALÁCTICA:</p>
+                <p>Nuestra galaxia se llama <input type="text" id="reto5-input1" class="input-field inline-block w-32" placeholder="Nombre">.</p>
+                <p>Contiene unos 200-400 mil millones de <input type="text" id="reto5-input2" class="input-field inline-block w-32" placeholder="¿Qué?">.</p>
+                <p>La galaxia grande más cercana es <input type="text" id="reto5-input3" class="input-field inline-block w-32" placeholder="Nombre">, y se encuentra a 2.5 millones de años luz.</p>
+            </div>
+            
+            <label for="reto5-codigo" class="block text-lg">El código es el nombre de nuestra galaxia vecina (la respuesta 3).</label>
+            <input type="text" id="reto5-codigo" class="input-field" placeholder="Introduce el código">
+            
+            <button onclick="checkReto5()" class="btn w-full mt-4">COMPROBAR CÓDIGO</button>
+        </div>
+
+        <!-- Desafío Final: Código de Salida -->
+        <div id="screen-final" class="game-screen">
+            <h2 class="text-2xl font-bold text-cyan-300 mb-4">Desafío Final: Código de Salida</h2>
+            <p class="mb-4">¡Habéis reunido todas las claves! Solo queda la pregunta de anulación maestra del sistema.</p>
+            <p class="mb-6 text-lg">Según la astrobiología moderna, ¿cuáles son los <strong>tres pilares fundamentales</strong> que se buscan para considerar un lugar como potencialmente habitable?</p>
+            
+            <label for="final-input-1" class="block mt-2">Pilar 1:</label>
+            <input type="text" id="final-input-1" class="input-field" placeholder="Elemento 1">
+            
+            <label for="final-input-2" class="block mt-2">Pilar 2:</label>
+            <input type="text" id="final-input-2" class="input-field" placeholder="Elemento 2">
+            
+            <label for="final-input-3" class="block mt-2">Pilar 3:</label>
+            <input type="text" id="final-input-3" class="input-field" placeholder="Elemento 3">
+            
+            <button onclick="checkFinal()" class="btn w-full mt-6">¡DESBLOQUEAR PUERTA!</button>
+        </div>
+
+        <!-- Pantalla de Escape (Éxito) -->
+        <div id="screen-escape" class="game-screen text-center">
+            <h2 class="text-4xl font-bold text-green-400 mb-6 font-digital">¡SISTEMA DESBLOQUEADO!</h2>
+            <p class="text-2xl mb-4">¡Felicidades, <span id="escape-team-name" class="font-bold text-cyan-300"></span>!</p>
+            <p class="text-xl mb-8">Habéis superado todos los retos y demostrado vuestro conocimiento en astrobiología. La puerta del laboratorio está abierta.</p>
+            <p class="text-lg">¡Habéis escapado!</p>
+        </div>
+
+    </div> <!-- Fin de #game-container -->
+
+    <!-- Overlay y Mensaje de Feedback -->
+    <div id="feedback-overlay" onclick="hideFeedback()"></div>
+    <div id="feedback-message">
+        <h3 id="feedback-title" class="text-xl font-bold mb-2"></h3>
+        <p id="feedback-text"></p>
+        <button id="feedback-close" class="btn mt-4">Cerrar</button>
+    </div>
+
+    <script>
+        // Estado del juego
+        const gameState = {
+            teamName: "",
+            unlockedChallenges: {
+                reto1: false,
+                reto2: false,
+                reto3: false,
+                reto4: false,
+                reto5: false,
+                final: false
+            }
+        };
+
+        // --- FUNCIONES DE NAVEGACIÓN Y UI ---
+
+        document.addEventListener('DOMContentLoaded', () => {
+            // Iniciar el juego
+            document.getElementById('start-game-btn').addEventListener('click', () => {
+                const teamNameInput = document.getElementById('team-name-input');
+                const teamName = teamNameInput.value.trim();
+                
+                if (teamName) {
+                    gameState.teamName = teamName;
+                    document.getElementById('welcome-team-name').textContent = `Equipo ${teamName}`;
+                    document.getElementById('pausa-team-name').textContent = `Buen trabajo, Equipo ${teamName}.`;
+                    document.getElementById('escape-team-name').textContent = `Equipo ${teamName}`;
+                    showScreen('screen-welcome');
+                } else {
+                    showFeedback('Error', 'Por favor, introduce un nombre para tu equipo.', 'error');
+                    teamNameInput.classList.add('error');
+                    setTimeout(() => teamNameInput.classList.remove('error'), 500);
+                }
+            });
+
+            // Botón de cerrar feedback
+            document.getElementById('feedback-close').addEventListener('click', hideFeedback);
+        });
+
+        /** Muestra una pantalla de juego y oculta las demás */
+        function showScreen(screenId) {
+            document.querySelectorAll('.game-screen').forEach(screen => {
+                screen.style.display = 'none';
+            });
+            document.getElementById(screenId).style.display = 'block';
+        }
+
+        /** Muestra un mensaje de feedback (modal) */
+        function showFeedback(title, text, type = 'success') {
+            const feedbackBox = document.getElementById('feedback-message');
+            document.getElementById('feedback-title').textContent = title;
+            document.getElementById('feedback-text').textContent = text;
+            
+            feedbackBox.classList.remove('success', 'error');
+            if (type === 'success') {
+                feedbackBox.classList.add('success');
+            } else {
+                feedbackBox.classList.add('error');
+            }
+            
+            document.getElementById('feedback-overlay').style.display = 'block';
+            feedbackBox.style.display = 'block';
+        }
+
+        /** Oculta el mensaje de feedback */
+        function hideFeedback() {
+            document.getElementById('feedback-overlay').style.display = 'none';
+            document.getElementById('feedback-message').style.display = 'none';
+        }
+
+        /** Marca un input como erróneo temporalmente */
+        function markInputError(inputId) {
+            const input = document.getElementById(inputId);
+            input.classList.add('error');
+            setTimeout(() => input.classList.remove('error'), 500);
+        }
+
+        // --- LÓGICA DE LOS RETOS ---
+
+        /** Comprobación del Reto 1: Origen del Cosmos */
+        function checkReto1() {
+            const ordenSistema = document.getElementById('reto1-orden-sistema').value.trim();
+            const ordenBigBang = document.getElementById('reto1-orden-bigbang').value.trim();
+            const ordenEstrellas = document.getElementById('reto1-orden-estrellas').value.trim();
+            const codigo = document.getElementById('reto1-codigo').value.trim();
+
+            const ordenCorrecto = (ordenBigBang === '1' && ordenEstrellas === '2' && ordenSistema === '3');
+            const codigoCorrecto = (codigo === '13800'); // 13.800 millones
+
+            if (ordenCorrecto && codigoCorrecto) {
+                gameState.unlockedChallenges.reto1 = true;
+                showFeedback('Reto 1 Superado', '¡Orden y código correctos! La edad del universo es la clave. Accediendo al siguiente reto...');
+                document.getElementById('feedback-close').onclick = () => {
+                    hideFeedback();
+                    showScreen('screen-reto-2');
+                };
+            } else {
+                if (!ordenCorrecto) {
+                    showFeedback('Error en Reto 1', 'El orden cronológico de los eventos es incorrecto. Revisa tus apuntes sobre cosmología.', 'error');
+                    ['reto1-orden-sistema', 'reto1-orden-bigbang', 'reto1-orden-estrellas'].forEach(markInputError);
+                } else {
+                    showFeedback('Error en Reto 1', 'El orden es correcto, pero el código (la edad del universo) es incorrecto.', 'error');
+                    markInputError('reto1-codigo');
+                }
+            }
+        }
+
+        /** Comprobación del Reto 2: Construyendo Planetas */
+        function checkReto2() {
+            const marte = document.getElementById('reto2-marte').value;
+            const jupiter = document.getElementById('reto2-jupiter').value;
+            const pluton = document.getElementById('reto2-pluton').value;
+            const tierra = document.getElementById('reto2-tierra').value;
+            const codigo = document.getElementById('reto2-codigo').value.trim().toLowerCase();
+
+            const clasificacionCorrecta = (marte === 'interior' && jupiter === 'exterior' && pluton === 'enano' && tierra === 'interior');
+            const codigoCorrecto = (codigo === 'tierra');
+
+            if (clasificacionCorrecta && codigoCorrecto) {
+                gameState.unlockedChallenges.reto2 = true;
+                showFeedback('Reto 2 Superado', '¡Clasificación perfecta! Y en efecto, la Tierra es nuestro único hogar conocido. Accediendo al siguiente reto...');
+                document.getElementById('feedback-close').onclick = () => {
+                    hideFeedback();
+                    showScreen('screen-reto-3');
+                };
+            } else {
+                if (!clasificacionCorrecta) {
+                    showFeedback('Error en Reto 2', 'Una o más clasificaciones son incorrectas. Revisa la diferencia entre planetas interiores, exteriores y enanos.', 'error');
+                } else {
+                    showFeedback('Error en Reto 2', 'La clasificación es correcta, pero el nombre del planeta es incorrecto.', 'error');
+                    markInputError('reto2-codigo');
+                }
+            }
+        }
+
+        /** Comprobación del Reto 3: Experimento Perdido */
+        function checkReto3() {
+            const input1 = document.getElementById('reto3-input1').value.trim().toLowerCase();
+            const input2 = document.getElementById('reto3-input2').value.trim().toLowerCase();
+            const codigo = document.getElementById('reto3-codigo').value.trim().toLowerCase();
+
+            const input1Correcto = input1.includes('rayos') || input1.includes('descarga') || input1.includes('electricidad');
+            const input2Correcto = input2.includes('aminoacidos') || input2.includes('aminoácidos') || input2.includes('moleculas organicas') || input2.includes('moléculas orgánicas');
+            const codigoCorrecto = (codigo === 'sopa');
+
+            if (input1Correcto && input2Correcto && codigoCorrecto) {
+                gameState.unlockedChallenges.reto3 = true;
+                showFeedback('Reto 3 Superado', '¡Experimento reconstruido! La "sopa primitiva" fue la cuna de los aminoácidos. ¡Fin de la Sesión 1!', 'success');
+                document.getElementById('feedback-close').onclick = () => {
+                    hideFeedback();
+                    showScreen('screen-pausa');
+                };
+            } else {
+                let errorMsg = 'Uno o más campos son incorrectos. ';
+                if (!input1Correcto) errorMsg += 'Revisa la fuente de energía. ';
+                if (!input2Correcto) errorMsg += 'Revisa qué moléculas se formaron. ';
+                if (!codigoCorrecto) errorMsg += 'Revisa la palabra clave de Oparin.';
+                showFeedback('Error en Reto 3', errorMsg, 'error');
+            }
+        }
+
+        /** Comprobación del Reto 4: Habitabilidad Planetaria */
+        function checkReto4() {
+            const codigo = document.getElementById('reto4-codigo').value.trim();
+            
+            // Marte: SÍ (Agua, Energía, Nutrientes)
+            // Europa: SÍ (Agua, Energía, Nutrientes)
+            // Titán: NO (Falla en Agua líquida accesible)
+            // Venus: NO (Falla en Agua y Nutrientes)
+            const respuestaCorrecta = '2';
+
+            if (codigo === respuestaCorrecta) {
+                gameState.unlockedChallenges.reto4 = true;
+                showFeedback('Reto 4 Superado', '¡Análisis correcto! Solo Marte y Europa cumplen los tres criterios clave. Accediendo al siguiente reto...');
+                document.getElementById('feedback-close').onclick = () => {
+                    hideFeedback();
+                    showScreen('screen-reto-5');
+                };
+            } else {
+                showFeedback('Error en Reto 4', 'Número incorrecto. Vuelve a leer con atención las fichas y los tres criterios fundamentales.', 'error');
+                markInputError('reto4-codigo');
+            }
+        }
+
+        /** Comprobación del Reto 5: Mensaje Galáctico */
+        function checkReto5() {
+            const input1 = document.getElementById('reto5-input1').value.trim().toLowerCase();
+            const input2 = document.getElementById('reto5-input2').value.trim().toLowerCase();
+            const input3 = document.getElementById('reto5-input3').value.trim().toLowerCase();
+            const codigo = document.getElementById('reto5-codigo').value.trim().toLowerCase();
+
+            const input1Correcto = input1.includes('via lactea') || input1.includes('vía láctea');
+            const input2Correcto = input2.includes('estrellas');
+            const input3Correcto = input3.includes('andromeda') || input3.includes('andrómeda');
+            const codigoCorrecto = codigo.includes('andromeda') || codigo.includes('andrómeda');
+            
+            if (input1Correcto && input2Correcto && input3Correcto && codigoCorrecto) {
+                gameState.unlockedChallenges.reto5 = true;
+                showFeedback('Reto 5 Superado', '¡Informe completado! Nuestra vecina Andrómeda es la clave. ¡Accediendo al panel de desbloqueo final!', 'success');
+                document.getElementById('feedback-close').onclick = () => {
+                    hideFeedback();
+                    showScreen('screen-final');
+                };
+            } else {
+                showFeedback('Error en Reto 5', 'Datos incorrectos en el informe. Comprueba tus conocimientos sobre nuestra galaxia y su vecindario.', 'error');
+            }
+        }
+        
+        /** Comprobación del Desafío Final */
+        function checkFinal() {
+            const p1 = document.getElementById('final-input-1').value.trim().toLowerCase();
+            const p2 = document.getElementById('final-input-2').value.trim().toLowerCase();
+            const p3 = document.getElementById('final-input-3').value.trim().toLowerCase();
+            
+            const respuestas = [p1, p2, p3];
+            
+            // Normalizar acentos y variaciones
+            const respuestasNorm = respuestas.map(r => 
+                r.normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+                 .replace('moleculas organicas', 'materia organica')
+                 .replace('nutrientes', 'materia organica')
+            );
+            
+            const tieneAgua = respuestasNorm.some(r => r.includes('agua'));
+            const tieneEnergia = respuestasNorm.some(r => r.includes('energia'));
+            const tieneOrganica = respuestasNorm.some(r => r.includes('materia organica') || r.includes('organica'));
+
+            if (tieneAgua && tieneEnergia && tieneOrganica) {
+                gameState.unlockedChallenges.final = true;
+                
+                // Cambiar estado visual del header
+                document.getElementById('status-light').classList.add('unlocked');
+                document.getElementById('status-text').textContent = "SISTEMA: DESBLOQUEADO";
+                document.getElementById('status-text').classList.remove('text-red-400');
+                document.getElementById('status-text').classList.add('text-green-400');
+                
+                // Mostrar pantalla de éxito
+                showScreen('screen-escape');
+            } else {
+                let errorMsg = 'Combinación incorrecta. ';
+                if (!tieneAgua) errorMsg += 'Falta el solvente universal. ';
+                if (!tieneEnergia) errorMsg += 'Falta la "gasolina" de la vida. ';
+                if (!tieneOrganica) errorMsg += 'Faltan los "ladrillos" de la vida.';
+                showFeedback('Acceso Denegado', errorMsg, 'error');
+            }
+        }
+    </script>
+</body>
+</html>
+
